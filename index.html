@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>未知の書ガチャ - Books Search Update</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        :root {
+            --color-navy: #283044;
+            --color-blue: #78A1BB;
+            --color-pale-green: #EBF5EE;
+            --color-greige: #BFA89E;
+            --color-brown: #8B786D;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #cbd5e1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--color-navy);
+        }
+
+        .app-container {
+            width: 95%;
+            max-width: 420px;
+            background-color: var(--color-pale-green);
+            border-radius: 40px;
+            padding: 24px;
+            box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.3);
+            height: 90vh;
+            max-height: 800px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+
+        .header-line {
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--color-greige), transparent);
+            margin-top: 8px;
+        }
+
+        .main-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .shelf-section {
+            position: absolute;
+            top: 45%;
+            left: 0;
+            right: 0;
+            transform: translateY(-50%);
+            transition: all 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .shelf-section.is-result {
+            top: 20px;
+            transform: translateY(0);
+        }
+
+        .shelf-area {
+            width: 100%;
+            height: 90px;
+            overflow: hidden;
+            position: relative;
+            background: rgba(40, 48, 68, 0.05);
+            border-bottom: 6px solid var(--color-brown);
+            border-radius: 8px;
+        }
+
+        .book-row {
+            display: flex;
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            gap: 2px;
+            align-items: flex-end;
+            padding: 0 15px;
+        }
+
+        .scrolling {
+            animation: shelfScroll 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes shelfScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-65%); }
+        }
+
+        .spine {
+            flex-shrink: 0;
+            box-shadow: inset -1px 0 4px rgba(0,0,0,0.15);
+        }
+
+        .result-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding-top: 160px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.4s ease 0.3s, transform 0.4s ease 0.3s;
+            pointer-events: none;
+        }
+
+        .result-stage.show {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .book-3d {
+            width: 170px;
+            height: 240px;
+            perspective: 1000px;
+            margin-bottom: 25px;
+        }
+
+        .book-front {
+            width: 100%;
+            height: 100%;
+            border-radius: 4px 10px 10px 4px;
+            padding: 25px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: white;
+            box-shadow: 10px 15px 30px rgba(0,0,0,0.25);
+            transform: rotateY(-8deg);
+            border-left: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .title-plate {
+            font-family: 'Noto Serif JP', serif;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.5;
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            padding: 12px 5px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+        }
+
+        .btn-start {
+            margin-top: 40px;
+            padding: 16px 45px;
+            background-color: var(--color-navy);
+            color: var(--color-pale-green);
+            border-radius: 30px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            box-shadow: 0 10px 25px rgba(40, 48, 68, 0.25);
+            transition: all 0.3s;
+        }
+
+        .controls-bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 90%;
+        }
+
+        .history-stack {
+            height: 160px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            margin-top: auto;
+            position: relative;
+            padding-bottom: 10px;
+        }
+
+        .stacked-book {
+            width: 130px;
+            height: 16px;
+            color: white;
+            font-size: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 2px;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.15);
+            position: absolute;
+            white-space: nowrap;
+            overflow: hidden;
+            border-left: 3px solid rgba(0,0,0,0.2);
+            transition: bottom 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .falling-book {
+            animation: bookDrop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes bookDrop {
+            0% { transform: translateY(-100px) rotate(15deg); opacity: 0; }
+            100% { transform: translateY(0) rotate(var(--final-rot)) translateX(var(--final-x)); opacity: 1; }
+        }
+
+        .loading-overlay {
+            margin-bottom: 8px;
+            text-align: center;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.4em;
+            color: var(--color-navy);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .loading-overlay.active { opacity: 0.4; }
+        .hidden-el { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="text-[10px] tracking-[0.5em] font-bold text-stone-400 uppercase">Serendipity Nook</div>
+            <div class="header-line"></div>
+        </header>
+
+        <div class="main-view">
+            <div id="shelf-section" class="shelf-section">
+                <div id="loading-msg" class="loading-overlay">SEARCHING...</div>
+                <div class="shelf-area">
+                    <div id="book-row" class="book-row"></div>
+                </div>
+                <button id="start-btn" onclick="runGacha()" class="btn-start">
+                    未知の書ガチャをまわす
+                </button>
+            </div>
+
+            <div id="result-stage" class="result-stage">
+                <div class="book-3d">
+                    <div id="book-front" class="book-front">
+                        <div class="text-[8px] tracking-[0.3em] font-bold opacity-70">THE HIDDEN TALE</div>
+                        <div id="display-title" class="title-plate">タイトル</div>
+                        <div class="flex justify-between items-end">
+                            <div class="text-[7px] leading-tight opacity-50 uppercase">COLLECTION<br>NO.</div>
+                            <div id="archive-id" class="text-lg font-serif italic text-white/80">#000</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controls-bottom">
+                    <button onclick="openAmazon()" class="bg-slate-800 text-white py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        このワードでAmazonを探索する
+                    </button>
+                    <button id="re-roll" onclick="runGacha()" class="text-slate-400 text-[10px] font-bold py-2 flex items-center justify-center gap-1.5 underline underline-offset-4 decoration-slate-300">
+                        <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
+                        もう一度まわす
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="history-stack" class="history-stack"></div>
+    </div>
+
+    <script>
+        // --- A：切り口 ---
+        const list_a = [
+            "暮らしの", "大人のための", "図解でわかる", "週末に楽しむ", "デザインから見る", 
+            "実地で学ぶ", "ビジュアルで楽しむ", "身近な",
+            "禁断の", "誰も知らない", "闇の", "聖なる", "究極の", "裏側から見た", "逆説の", "亡霊",
+            "失われた", "忘れ去られた", "未来の", "異世界の", "沈黙の",
+            "偏愛する", "マニアックな", "狂気の", "徹底解説", "目撃者の",
+            "不完全な",  "まどろみの", "美しき", "幻想的な",
+            "秘密の", "孤独な", "手触りの良い", "100年前の", "断片的な", "日本の", "世界の", "マンガでわかる", "自家製", 
+            "ビジュアル", "決定版", "東京", "よくわかる", "新装", "図解", "図説", "決定版", "入門", "ガイド", "写真集",
+            "ビジュアル図鑑", "教科書", "探訪", "名選", "アンソロジー",
+            "秘密の", "不思議な", "知られざる",
+            "物語で楽しむ", "基礎知識", "徹底ガイド", "傑作選",
+            "完全再現", "全記録", "博物誌", "解剖図鑑", "考証",
+            "資料集", "アーカイブ", "クロニクル", "起源",
+            "秘密の地図", "絶景", "未公開", "超解説", "ルポルタージュ",
+            "現代の", "幻の", "起源をたどる", "技法", "至高の",
+            "美学", "蒐集録", "全集", "ハンドブック", "ビジュアル版",
+            "モノグラフ", "ダイジェスト", "傑作選", "オムニバス", "バイブル",
+            "仕組み", "構造", "裏側", "深掘り", "徹底分析","ときめく",
+            "世界の隅々", "秘密のリスト", "実例集", "系譜", "クロニクル" ,"美しい","小さな","秘密の","すごい"
+        ];
+
+        // --- B：主題 ---
+        const list_b = [
+            "和菓子の世界", "料理", "スパイス", "多肉植物", "古道具", "地図の読み方", "フォント", 
+            "ボードゲーム", "科学", "紅茶の嗜み", "発酵食品", "庭園", "文房具の歴史", 
+            "世界の建築", "路地裏の風景", "DIY", "宝石", "ハーブ", "薬草","お城の構造","構造","お城",
+            "民俗学", "伝統工芸", "星空の観察", "香水の文化", "きのこ狩り", "古本屋巡り",
+            "量子力学", "暗号学", "考古学", "未解決事件", "神話・伝説", "紋章・家紋", "浮世絵", 
+            "深海生物", "呪術・魔術", "ミイラ", "廃墟", "刑罰", "遊郭", "解剖学", "錬金術", "秘密結社",
+            "朝食", "パッケージ", "ミニチュアドールハウス", "平屋暮らし", "自家製パン","パン",
+            "世界の街角", "スパイス調合", "純喫茶", "文房具図鑑", "キッチンカー",
+            "家庭菜園", "北欧デザイン", "郷土玩具", "近代建築", "蚤の市", "デザイン","建築", 
+            "秘密基地", "日用品", "色彩表現", "低山ハイク", "世界の図書館",
+            "骨董市", "記念切手", "古地図", "クラシックホテル",
+            "レコードジャケット", "自家焙煎", "民芸品", "リノベーション", "お守り", "装丁", "インフォグラフィック", "ストリートアート", "万華鏡", "影絵",
+            "伝統色", "テキスタイル", "ミニマリズム", "舞台美術", "特殊印刷", "生活の知恵", "世界の格言", "二十四節気", "修道院", "年中行事",
+            "家系図", "記号論", "哲学対話", "寓話", "自己探求", "解剖図", "断面図", "歯車", "結晶", "天体観測",
+            "錯視", "数式", "物理法則", "進化論", "深海探査","廃村", "灯台", "中庭", "国境", "無人島",
+            "夜景", "タイムトラベル", "地質学", "遺跡", "屋上", "隠れ里", "旧市街", "巡礼路", "秘密の庭", "地下通路",
+            "終着駅", "世界の果て", "漂流記", "空中都市", "古道",
+            "ゴーストタウン", "異郷", "星降る夜", "霧の街", "未開の地",
+            "静寂の地", "洋館", "石畳の路地", "地図にない町", "幻の王国",
+            "深夜特急", "ノスタルジー", "車窓", "港町", "異文化", "文房具", "図鑑", "開業", "心理学",
+            "鉱物", "からくり", "自動人形", "古楽器", "秘密の暗号",
+            "地図の歴史", "世界の壁紙", "タイル",  "活版印刷",
+            "温室", "標本箱", "パズル", "迷宮", "幾何学",
+            "潜水艦", "飛行船", "魔法陣",
+            "錬金術", "香りの調合", "世界の鍵", "秘密の扉",
+            "宇宙食", "深海魚", "超高層ビル", "多肉植物", "廃墟", "回路基板", "発酵学", "星座",
+            "量子", "粘菌", "琥珀", "化石", "古文書", "暗号", "煉獄", "錬金術", "幾何学",
+            "万華鏡", "蓄音機", "飛行船", "潜水艦", "灯台", "地下鉄", "路地裏", "電柱",
+            "給水塔", "室外機", "マンホール", "信号機", "団地", "看板", "フォント", "活版",
+            "豆皿", "古布", "和菓子", "スパイス", "珈琲", "紅茶", "香水", "精油", "毒草",
+            "結晶", "隕石", "砂時計", "羅針盤", "望遠鏡", "顕微鏡", "標本", "剥製", "骨格",
+            "家紋", "印章", "紋章", "切手", "硬貨", "古地図", "栞", "万年筆", "手帳",
+            "玩具", "独楽", "折紙", "手品", "迷路", "パズル", "数式", "理論", "定義",
+            "儀式", "伝承", "神話", "怪異", "呪術", "仮面", "人形", "影絵", "舞台",
+            "境界", "余白", "隙間", "断片", "堆積", "痕跡", "変遷", "構造", "機能",
+            "細胞", "脳波", "意識", "思考", "記憶", "夢想", "空想", "幻想", "叙事詩",
+            "静寂", "予感", "不在", "残響", "忘却", "郷愁", "憧憬", "違和感",
+            "秩序", "混沌", "対称", "ゆらぎ", "推移", "永劫", "刹那", "空白",
+            "重力", "磁場", "光束", "熱量", "波長", "位相", "共鳴", "エントロピー",
+            "論理", "逆説", "確率", "偶然", "因果", "仮説", "定義", "真理",
+            "意識", "無意識", "思考", "直感", "情熱", "孤独", "共感", "慈しみ",
+            "伝統", "継承", "終焉", "兆し", "流行", "風土", "記憶", "歴史",
+            "法則", "原理", "機構", "概念", "定義", "解釈", "文脈", "余韻",
+            "沈黙", "饒舌", "感触", "気配", "呼吸", "温度", "湿度", "透明度",
+            "座標", "次元", "軌跡", "連鎖", "孤立", "均衡", "崩壊", "再生",
+            "幻想", "空想", "叙情", "隠喩", "暗喩", "象徴", "寓話", "神話",
+            "対話", "沈思", "瞑想", "覚醒", "まどろみ", "忘我", "自己", "他者", "カレー", "猫", "犬", "動物", "ストレッチ", "健康", 
+            "飲食店", "手芸"
+        ];
+
+        const palette = ['#283044', '#78A1BB', '#BFA89E', '#8B786D', '#546A7B'];
+
+        function initShelf() {
+            const row = document.getElementById('book-row');
+            row.innerHTML = '';
+            for (let i = 0; i < 60; i++) {
+                const spine = document.createElement('div');
+                spine.className = 'spine';
+                const color = palette[Math.floor(Math.random() * palette.length)];
+                spine.style.backgroundColor = color;
+                spine.style.height = `${40 + Math.random() * 40}px`;
+                spine.style.width = `${10 + Math.random() * 8}px`;
+                spine.style.transform = `rotate(${(Math.random()-0.5)*3}deg)`;
+                row.appendChild(spine);
+            }
+        }
+        initShelf();
+
+        let selectedTitle = "";
+        let stackCount = 0;
+
+        function runGacha() {
+            const shelf = document.getElementById('shelf-section');
+            const row = document.getElementById('book-row');
+            const startBtn = document.getElementById('start-btn');
+            const loading = document.getElementById('loading-msg');
+            const stage = document.getElementById('result-stage');
+            const front = document.getElementById('book-front');
+            const titleDisplay = document.getElementById('display-title');
+            const idDisplay = document.getElementById('archive-id');
+
+            shelf.classList.add('is-result');
+            startBtn.classList.add('hidden-el');
+
+            loading.classList.add('active');
+            row.classList.remove('scrolling');
+            void row.offsetWidth; 
+            row.classList.add('scrolling');
+            stage.classList.remove('show');
+
+            setTimeout(() => {
+                loading.classList.remove('active');
+                
+                const partA = list_a[Math.floor(Math.random() * list_a.length)];
+                const partB = list_b[Math.floor(Math.random() * list_b.length)];
+                selectedTitle = `${partA} ${partB}`;
+                
+                titleDisplay.innerText = selectedTitle;
+                idDisplay.innerText = `#${Math.floor(100 + Math.random() * 899)}`;
+                
+                const color = palette[Math.floor(Math.random() * palette.length)];
+                front.style.backgroundColor = color;
+                
+                stage.classList.add('show');
+                addSingleBookToStack(selectedTitle, color);
+            }, 2400);
+        }
+
+        function addSingleBookToStack(title, color) {
+            const stack = document.getElementById('history-stack');
+            const existingBooks = stack.querySelectorAll('.stacked-book');
+            
+            if (existingBooks.length >= 10) {
+                const oldest = existingBooks[0];
+                oldest.style.opacity = '0';
+                oldest.style.transform = 'translateX(-20px)';
+                setTimeout(() => {
+                    oldest.remove();
+                    const remaining = stack.querySelectorAll('.stacked-book');
+                    remaining.forEach((b, i) => {
+                        b.style.bottom = `${i * 12}px`;
+                    });
+                }, 300);
+            }
+
+            const newBook = document.createElement('div');
+            newBook.className = 'stacked-book falling-book';
+            newBook.style.backgroundColor = color;
+            newBook.innerText = title;
+            
+            const rot = (Math.random() - 0.5) * 4;
+            const x = (Math.random() - 0.5) * 6;
+            newBook.style.setProperty('--final-rot', `${rot}deg`);
+            newBook.style.setProperty('--final-x', `${x}px`);
+            
+            const currentLevel = stack.querySelectorAll('.stacked-book').length;
+            newBook.style.bottom = `${currentLevel * 12}px`;
+            newBook.style.zIndex = stackCount + 100;
+            
+            stack.appendChild(newBook);
+            stackCount++;
+        }
+
+        function openAmazon() {
+            if (!selectedTitle) return;
+            const searchUrl = `https://www.amazon.co.jp/s?k=${encodeURIComponent(selectedTitle)}&i=stripbooks`;
+            window.open(searchUrl, '_blank');
+        }
+    </script>
+</body>
+</html>
