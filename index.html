@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>未知の書ガチャ - Books Search Update</title>
+    <title>未知の書ガチャ - History Size Update</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Noto+Sans+JP:wght@400;700&display=swap');
@@ -134,11 +134,18 @@
             pointer-events: auto;
         }
 
+        /* 本の表紙 */
         .book-3d {
             width: 170px;
             height: 240px;
             perspective: 1000px;
             margin-bottom: 25px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .book-3d:active {
+            transform: scale(0.98);
         }
 
         .book-front {
@@ -187,8 +194,9 @@
             width: 90%;
         }
 
+        /* 履歴スタックの調整 */
         .history-stack {
-            height: 160px;
+            height: 180px; /* 少し高さを確保 */
             display: flex;
             flex-direction: column-reverse;
             align-items: center;
@@ -198,19 +206,20 @@
         }
 
         .stacked-book {
-            width: 130px;
-            height: 16px;
+            width: 160px; /* 130pxから160pxへ大きく */
+            height: 20px; /* 16pxから20pxへ少し厚く */
             color: white;
-            font-size: 7px;
+            font-size: 8px; /* 少しフォントも調整 */
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 2px;
+            border-radius: 3px;
             box-shadow: 0 3px 5px rgba(0,0,0,0.15);
             position: absolute;
             white-space: nowrap;
             overflow: hidden;
-            border-left: 3px solid rgba(0,0,0,0.2);
+            border-left: 4px solid rgba(0,0,0,0.2);
+            padding: 0 8px;
             transition: bottom 0.6s cubic-bezier(0.23, 1, 0.32, 1);
         }
 
@@ -257,7 +266,7 @@
             </div>
 
             <div id="result-stage" class="result-stage">
-                <div class="book-3d">
+                <div class="book-3d" onclick="openAmazon()">
                     <div id="book-front" class="book-front">
                         <div class="text-[8px] tracking-[0.3em] font-bold opacity-70">THE HIDDEN TALE</div>
                         <div id="display-title" class="title-plate">タイトル</div>
@@ -270,7 +279,7 @@
 
                 <div class="controls-bottom">
                     <button onclick="openAmazon()" class="bg-slate-800 text-white py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y2="16.65"></line></svg>
                         このワードでAmazonを探索する
                     </button>
                     <button id="re-roll" onclick="runGacha()" class="text-slate-400 text-[10px] font-bold py-2 flex items-center justify-center gap-1.5 underline underline-offset-4 decoration-slate-300">
@@ -285,30 +294,16 @@
     </div>
 
     <script>
-        // --- A：切り口 ---
         const list_a = [
-            "暮らしの", "大人のための", "図解でわかる", "週末に楽しむ", "デザインから見る", 
+            "暮らしの中の", "大人のための", "図解でわかる", "週末に楽しむ", "デザインから見る", 
             "実地で学ぶ", "ビジュアルで楽しむ", "身近な",
             "禁断の", "誰も知らない", "闇の", "聖なる", "究極の", "裏側から見た", "逆説の", "亡霊",
             "失われた", "忘れ去られた", "未来の", "異世界の", "沈黙の",
             "偏愛する", "マニアックな", "狂気の", "徹底解説", "目撃者の",
-            "不完全な",  "まどろみの", "美しき", "幻想的な",
-            "秘密の", "孤独な", "手触りの良い", "100年前の", "断片的な", "日本の", "世界の", "マンガでわかる", "自家製", 
-            "ビジュアル", "決定版", "東京", "よくわかる", "新装", "図解", "図説", "決定版", "入門", "ガイド", "写真集",
-            "ビジュアル図鑑", "教科書", "探訪", "名選", "アンソロジー",
-            "秘密の", "不思議な", "知られざる",
-            "物語で楽しむ", "基礎知識", "徹底ガイド", "傑作選",
-            "完全再現", "全記録", "博物誌", "解剖図鑑", "考証",
-            "資料集", "アーカイブ", "クロニクル", "起源",
-            "秘密の地図", "絶景", "未公開", "超解説", "ルポルタージュ",
-            "現代の", "幻の", "起源をたどる", "技法", "至高の",
-            "美学", "蒐集録", "全集", "ハンドブック", "ビジュアル版",
-            "モノグラフ", "ダイジェスト", "傑作選", "オムニバス", "バイブル",
-            "仕組み", "構造", "裏側", "深掘り", "徹底分析","ときめく",
-            "世界の隅々", "秘密のリスト", "実例集", "系譜", "クロニクル" ,"美しい","小さな","秘密の","すごい"
+            "不完全な", "あべこべの", "まどろみの", "美しき", "幻想的な",
+            "秘密の", "孤独な", "手触りの良い", "100年前の", "断片的な", "日本の", "世界の", "マンガでわかる", "自家製"
         ];
 
-        // --- B：主題 ---
         const list_b = [
             "和菓子の世界", "料理", "スパイス", "多肉植物", "古道具", "地図の読み方", "フォント", 
             "ボードゲーム", "科学", "紅茶の嗜み", "発酵食品", "庭園", "文房具の歴史", 
@@ -316,9 +311,9 @@
             "民俗学", "伝統工芸", "星空の観察", "香水の文化", "きのこ狩り", "古本屋巡り",
             "量子力学", "暗号学", "考古学", "未解決事件", "神話・伝説", "紋章・家紋", "浮世絵", 
             "深海生物", "呪術・魔術", "ミイラ", "廃墟", "刑罰", "遊郭", "解剖学", "錬金術", "秘密結社",
-            "朝食", "パッケージ", "ミニチュアドールハウス", "平屋暮らし", "自家製パン","パン",
+            "世界の朝食", "パッケージ", "ミニチュアドールハウス", "平屋暮らし", "自家製パン","パン",
             "世界の街角", "スパイス調合", "純喫茶", "文房具図鑑", "キッチンカー",
-            "家庭菜園", "北欧デザイン", "郷土玩具", "近代建築", "蚤の市", "デザイン","建築", 
+            "家庭菜園", "北欧デザイン", "郷土玩具", "近代建築", "蚤の市", "デザイン",
             "秘密基地", "日用品", "色彩表現", "低山ハイク", "世界の図書館",
             "骨董市", "記念切手", "古地図", "クラシックホテル",
             "レコードジャケット", "自家焙煎", "民芸品", "リノベーション", "お守り", "装丁", "インフォグラフィック", "ストリートアート", "万華鏡", "影絵",
@@ -327,43 +322,16 @@
             "錯視", "数式", "物理法則", "進化論", "深海探査","廃村", "灯台", "中庭", "国境", "無人島",
             "夜景", "タイムトラベル", "地質学", "遺跡", "屋上", "隠れ里", "旧市街", "巡礼路", "秘密の庭", "地下通路",
             "終着駅", "世界の果て", "漂流記", "空中都市", "古道",
-            "ゴーストタウン", "異郷", "星降る夜", "霧の街", "未開の地",
+            "ゴーストタウン", "異郷", "星降る night", "霧の街", "未開の地",
             "静寂の地", "洋館", "石畳の路地", "地図にない町", "幻の王国",
-            "深夜特急", "ノスタルジー", "車窓", "港町", "異文化", "文房具", "図鑑", "開業", "心理学",
-            "鉱物", "からくり", "自動人形", "古楽器", "秘密の暗号",
-            "地図の歴史", "世界の壁紙", "タイル",  "活版印刷",
-            "温室", "標本箱", "パズル", "迷宮", "幾何学",
-            "潜水艦", "飛行船", "魔法陣",
-            "錬金術", "香りの調合", "世界の鍵", "秘密の扉",
-            "宇宙食", "深海魚", "超高層ビル", "多肉植物", "廃墟", "回路基板", "発酵学", "星座",
-            "量子", "粘菌", "琥珀", "化石", "古文書", "暗号", "煉獄", "錬金術", "幾何学",
-            "万華鏡", "蓄音機", "飛行船", "潜水艦", "灯台", "地下鉄", "路地裏", "電柱",
-            "給水塔", "室外機", "マンホール", "信号機", "団地", "看板", "フォント", "活版",
-            "豆皿", "古布", "和菓子", "スパイス", "珈琲", "紅茶", "香水", "精油", "毒草",
-            "結晶", "隕石", "砂時計", "羅針盤", "望遠鏡", "顕微鏡", "標本", "剥製", "骨格",
-            "家紋", "印章", "紋章", "切手", "硬貨", "古地図", "栞", "万年筆", "手帳",
-            "玩具", "独楽", "折紙", "手品", "迷路", "パズル", "数式", "理論", "定義",
-            "儀式", "伝承", "神話", "怪異", "呪術", "仮面", "人形", "影絵", "舞台",
-            "境界", "余白", "隙間", "断片", "堆積", "痕跡", "変遷", "構造", "機能",
-            "細胞", "脳波", "意識", "思考", "記憶", "夢想", "空想", "幻想", "叙事詩",
-            "静寂", "予感", "不在", "残響", "忘却", "郷愁", "憧憬", "違和感",
-            "秩序", "混沌", "対称", "ゆらぎ", "推移", "永劫", "刹那", "空白",
-            "重力", "磁場", "光束", "熱量", "波長", "位相", "共鳴", "エントロピー",
-            "論理", "逆説", "確率", "偶然", "因果", "仮説", "定義", "真理",
-            "意識", "無意識", "思考", "直感", "情熱", "孤独", "共感", "慈しみ",
-            "伝統", "継承", "終焉", "兆し", "流行", "風土", "記憶", "歴史",
-            "法則", "原理", "機構", "概念", "定義", "解釈", "文脈", "余韻",
-            "沈黙", "饒舌", "感触", "気配", "呼吸", "温度", "湿度", "透明度",
-            "座標", "次元", "軌跡", "連鎖", "孤立", "均衡", "崩壊", "再生",
-            "幻想", "空想", "叙情", "隠喩", "暗喩", "象徴", "寓話", "神話",
-            "対話", "沈思", "瞑想", "覚醒", "まどろみ", "忘我", "自己", "他者", "カレー", "猫", "犬", "動物", "ストレッチ", "健康", 
-            "飲食店", "手芸"
+            "深夜特急", "ノスタルジー", "車窓", "港町", "異文化", "文房具", "図鑑", "開業", "心理学"
         ];
 
         const palette = ['#283044', '#78A1BB', '#BFA89E', '#8B786D', '#546A7B'];
 
         function initShelf() {
             const row = document.getElementById('book-row');
+            if(!row) return;
             row.innerHTML = '';
             for (let i = 0; i < 60; i++) {
                 const spine = document.createElement('div');
@@ -376,7 +344,8 @@
                 row.appendChild(spine);
             }
         }
-        initShelf();
+
+        window.onload = initShelf;
 
         let selectedTitle = "";
         let stackCount = 0;
@@ -422,7 +391,7 @@
             const stack = document.getElementById('history-stack');
             const existingBooks = stack.querySelectorAll('.stacked-book');
             
-            if (existingBooks.length >= 10) {
+            if (existingBooks.length >= 8) { // サイズアップに伴い表示数を少し制限(8冊)
                 const oldest = existingBooks[0];
                 oldest.style.opacity = '0';
                 oldest.style.transform = 'translateX(-20px)';
@@ -430,7 +399,7 @@
                     oldest.remove();
                     const remaining = stack.querySelectorAll('.stacked-book');
                     remaining.forEach((b, i) => {
-                        b.style.bottom = `${i * 12}px`;
+                        b.style.bottom = `${i * 15}px`; // 間隔も少し広げる
                     });
                 }, 300);
             }
@@ -446,7 +415,7 @@
             newBook.style.setProperty('--final-x', `${x}px`);
             
             const currentLevel = stack.querySelectorAll('.stacked-book').length;
-            newBook.style.bottom = `${currentLevel * 12}px`;
+            newBook.style.bottom = `${currentLevel * 15}px`; // 積み上げ間隔を12pxから15pxへ
             newBook.style.zIndex = stackCount + 100;
             
             stack.appendChild(newBook);
